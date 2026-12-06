@@ -21,6 +21,9 @@ export async function GET(request: NextRequest) {
     url.searchParams.set("client_key", "bamenya");
     url.searchParams.set("limit", "24");
     url.searchParams.set("media_filter", "gif,tinygif,mediumgif");
+    url.searchParams.set("contentfilter", "high");
+    url.searchParams.set("country", "RW");
+    url.searchParams.set("locale", "en_RW");
     if (query.length >= 2) url.searchParams.set("q", query);
     const response = await fetch(url, { next: { revalidate: 120 } });
     const data = await response.json();
