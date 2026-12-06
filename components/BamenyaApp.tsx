@@ -90,6 +90,12 @@ export default function BamenyaApp({ initialRoomCode = "" }: { initialRoomCode?:
   }, [supabase, room?.id, loadRoom]);
 
   useEffect(() => {
+    if (!music?.youtube_video_id) return;
+    const frame = document.querySelector<HTMLIFrameElement>(".youtube-mini-player iframe");
+    frame?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: music.is_playing ? "playVideo" : "pauseVideo", args: [] }), "*");
+  }, [music?.youtube_video_id, music?.is_playing]);
+
+  useEffect(() => {
     if (!showMusic || search.trim().length < 2) { setVideos([]); setSearchError(""); return; }
     const controller = new AbortController();
     const timer = setTimeout(async () => {
