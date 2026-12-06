@@ -88,3 +88,17 @@
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){.auth-card{margin:42px auto;padding:24px 19px;border-radius:21px}.create-wrap{margin-top:32px}.create-room-form{padding:16px}.draft-options{grid-template-columns:1fr}.room-game-wrap{margin-top:30px}.room-heading{align-items:flex-start;flex-direction:column}.room-heading .text-button{align-self:flex-end;margin-top:-4px}.room-players{gap:7px}.waiting-card{padding:28px 17px}.youtube-mini-player{right:12px;bottom:72px}.invite-code{font-size:25px}.guest-note{line-height:1.5}}
+
+/* Home-page room-code entry for guests and signed-in players */
+.join-code-divider{display:flex;align-items:center;gap:12px;margin:23px 0 17px;color:#b2afba;font-size:8px;font-weight:800;letter-spacing:1.4px}
+.join-code-divider:before,.join-code-divider:after{content:"";height:1px;background:#efedf1;flex:1}
+.room-code-entry{border:1px solid #eeedf2;border-radius:15px;background:#fcfcff;padding:15px;margin-top:2px}
+.room-code-entry>div{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}
+.room-code-entry>div b{font:800 12px Manrope,sans-serif;color:#44475d}
+.room-code-entry>div span{font-size:10px;color:#9a99a5}
+.room-code-entry form{display:flex;gap:8px}
+.room-code-entry input{height:43px;min-width:0;flex:1;border:1px solid #e9e8ef;border-radius:10px;background:#fff;padding:0 12px;outline:none;color:#5368df;font-size:13px;font-weight:800;letter-spacing:3px;text-align:center}
+.room-code-entry input:focus{border-color:#c7ceff;box-shadow:0 0 0 3px #f2f3ff}
+.room-code-entry .secondary-button{margin:0;white-space:nowrap;min-height:43px}
+.compact-room-code{max-width:470px;margin:0 auto 27px;background:#fff}
+@media(max-width:600px){.room-code-entry{padding:13px}.room-code-entry form{gap:6px}.room-code-entry .secondary-button{padding:0 10px;font-size:10px}.compact-room-code{margin-bottom:22px}}
