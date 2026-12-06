@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowLeft, ArrowRight, Check, Copy, Heart, Link2, Loader2, LogIn, Music2, Pause, Play, Plus, Search, Sparkles, Users, X } from "lucide-react";
+import { ArrowRight, Copy, Heart, Link2, Loader2, LogIn, Music2, Pause, Play, Plus, Search, Sparkles, Users, X } from "lucide-react";
 
 type QuestionDraft = { prompt: string; options: string[]; correct_option: number };
 type SearchVideo = { videoId: string; title: string; channelTitle: string; thumbnail: string };
@@ -38,7 +38,6 @@ export default function BamenyaApp({ initialRoomCode = "" }: { initialRoomCode?:
   const [videos, setVideos] = useState<SearchVideo[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [musicLoaded, setMusicLoaded] = useState(false);
   const [latestAnswer, setLatestAnswer] = useState<any>(null);
   const isRoomRoute = Boolean(initialRoomCode);
   const isGuest = Boolean(session?.user?.is_anonymous || session?.user?.app_metadata?.provider === "anonymous");
@@ -230,7 +229,7 @@ export default function BamenyaApp({ initialRoomCode = "" }: { initialRoomCode?:
         {error&&<p className="error-message centered-error">{error}</p>}{notice&&<p className="notice-message centered-error">{notice}</p>}
         <div className="bottom-note"><span className="tiny-heart">♥</span> A little love, one question at a time.</div>
       </section>
-      {music?.youtube_video_id&&<div className="youtube-mini-player"><div className="youtube-player-title"><img src={music.thumbnail_url||""} alt=""/><span><b>{music.title}</b><small>{music.artist}</small></span><button onClick={toggleMusic} aria-label={music.is_playing?"Pause shared music":"Play shared music"}>{music.is_playing?<Pause size={16}/>:<Play size={16}/>}</button><button onClick={()=>setShowMusic(true)} aria-label="Change music"><Search size={16}/></button></div><iframe key={music.youtube_video_id} src={`https://www.youtube-nocookie.com/embed/${music.youtube_video_id}?enablejsapi=1&playsinline=1&autoplay=${music.is_playing?1:0}&origin=${typeof window!=="undefined"?window.location.origin:""}`} title="Shared YouTube music" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen onLoad={e=>{setMusicLoaded(true);if(music.is_playing)e.currentTarget.contentWindow?.postMessage(JSON.stringify({event:"command",func:"playVideo",args:[]}),"*");}}/></div>}
+      {music?.youtube_video_id&&<div className="youtube-mini-player"><div className="youtube-player-title"><img src={music.thumbnail_url||""} alt=""/><span><b>{music.title}</b><small>{music.artist}</small></span><button onClick={toggleMusic} aria-label={music.is_playing?"Pause shared music":"Play shared music"}>{music.is_playing?<Pause size={16}/>:<Play size={16}/>}</button><button onClick={()=>setShowMusic(true)} aria-label="Change music"><Search size={16}/></button></div><iframe key={music.youtube_video_id} src={`https://www.youtube-nocookie.com/embed/${music.youtube_video_id}?enablejsapi=1&playsinline=1&autoplay=${music.is_playing?1:0}&origin=${typeof window!=="undefined"?window.location.origin:""}`} title="Shared YouTube music" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen onLoad={e=>{if(music.is_playing)e.currentTarget.contentWindow?.postMessage(JSON.stringify({event:"command",func:"playVideo",args:[]}),"*");}}/></div>}
       <button className="music-pill" onClick={()=>setShowMusic(true)}><span className="music-icon"><Music2 size={15}/></span><span className="music-copy"><strong>{music?.title||"Choose your song"}</strong><small>{music?.artist||"Play something special"}</small></span><span className="music-pill-action"><Search size={14}/></span></button>
       {showMusic&&<MusicSearchModal search={search} setSearch={setSearch} videos={videos} searching={searching} searchError={searchError} onChoose={chooseMusic} onClose={()=>setShowMusic(false)} busy={busy}/>}
     </main>;
