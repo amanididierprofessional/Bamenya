@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowRight, Copy, Heart, Link2, Loader2, LogIn, Music2, Pause, Play, Plus, Search, Sparkles, Users, X } from "lucide-react";
+import { ArrowRight, Copy, Heart, Link2, Loader2, LogIn, Music2, Pause, Play, Plus, Search, Sparkles, Users, X, Smile } from "lucide-react";
 
 type QuestionDraft = { prompt: string; options: string[]; correct_option: number };
 type SearchVideo = { videoId: string; title: string; channelTitle: string; thumbnail: string };
@@ -226,6 +226,7 @@ export default function BamenyaApp({ initialRoomCode = "" }: { initialRoomCode?:
         : room.status==="finished" ? <article className="question-card waiting-card"><div className="waiting-illustration">🎉</div><h2>{room.winner_user_id===session?.user?.id?"You won!":"What a lovely game!"}</h2><p>{room.winner_user_id ? `${players.find(p=>p.user_id===room.winner_user_id)?.display_name || "Your friend"} won this round.` : "It's a tie. You both know each other so well."}</p><div className="finished-hearts">{players.map(p=><span key={p.user_id}>{p.display_name}: {"♥".repeat(p.hearts)}</span>)}</div><button className="secondary-button" onClick={()=>router.push("/")}>Back to Bamenya</button></article>
         : activeQuestion ? <article className="question-card"><div className="card-topline"><span className="question-count">QUESTION {String(room.question_index+1).padStart(2,"0")} <span>/ {questions.length}</span></span><span className="turn-chip"><span/> {isMyTurn?"YOUR TURN":"FRIEND'S TURN"}</span></div><div className="hug-art"><span className="hug-sun"/><span className="hug-heart">♥</span><span className="hug-person person-one">☺</span><span className="hug-person person-two">☺</span><span className="hug-caption">you + me</span></div><h2>{activeQuestion.prompt}</h2><div className="answers-grid">{activeQuestion.options.map((option,index)=><button key={index} className="answer-option" disabled={!isMyTurn||busy||Boolean(myLatest?.question_id===activeQuestion.id)} onClick={()=>answerQuestion(index)}><span className="answer-letter">{String.fromCharCode(65+index)}</span><span>{option}</span></button>)}</div>{!isMyTurn&&<p className="waiting-hint">Your friend is answering. The next question will appear here automatically.</p>}{myLatest?.question_id===activeQuestion.id&&<p className="notice-message">{myLatest.is_correct?"You got it right! 💛":"Not quite — one heart gone. 💙"} Waiting for the next turn...</p>}<div className="card-footer"><span><Users size={14}/> Both players are connected live</span><span>💙 {players[0]?.hearts??3} <i>·</i> 💛 {players[1]?.hearts??3}</span></div></article>
         : <article className="question-card waiting-card"><h2>Loading your next question...</h2></article>}
+        <RoomReactions supabase={supabase} roomId={room.id} userId={session.user.id} players={players} />
         {error&&<p className="error-message centered-error">{error}</p>}{notice&&<p className="notice-message centered-error">{notice}</p>}
         <div className="bottom-note"><span className="tiny-heart">♥</span> A little love, one question at a time.</div>
       </section>
@@ -262,5 +263,77 @@ function RoomCodeEntry({ compact = false }: { compact?: boolean }) {
       <input aria-label="Six-character room code" value={code} onChange={e => setCode(e.target.value.replace(/[^a-z0-9]/gi, "").slice(0, 6).toUpperCase())} placeholder="ENTER CODE" minLength={6} maxLength={6} required />
       <button className="secondary-button" disabled={code.length !== 6}>Join room <ArrowRight size={15}/></button>
     </form>
+  </section>;
+}
+
+
+type GifItem = { id: string; title: string; url: string; preview: string };
+type RoomReaction = { id: string; player_id: string; gif_url: string; preview_url: string; description: string; created_at: string };
+
+function RoomReactions({ supabase, roomId, userId, players }: { supabase: any; roomId: string; userId: string; players: Player[] }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [gifs, setGifs] = useState<GifItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [gifError, setGifError] = useState("");
+  const [sending, setSending] = useState("");
+  const [reactions, setReactions] = useState<RoomReaction[]>([]);
+  const [reactionError, setReactionError] = useState("");
+
+  const loadReactions = useCallback(async () => {
+    const { data, error } = await supabase.from("bamenya_reactions").select("id,player_id,gif_url,preview_url,description,created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(12);
+    if (!error) setReactions((data || []).reverse());
+    else setReactionError("Reactions are not ready yet. Apply the Bamenya reactions database migration.");
+  }, [supabase, roomId]);
+
+  useEffect(() => { loadReactions(); }, [loadReactions]);
+  useEffect(() => {
+    const channel = supabase.channel(`bamenya-reactions-${roomId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "bamenya_reactions", filter: `room_id=eq.${roomId}` }, (payload: any) => {
+        setReactions(current => [...current.filter(item => item.id !== payload.new.id), payload.new as RoomReaction].slice(-12));
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [supabase, roomId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true); setGifError("");
+      try {
+        const endpoint = query.trim().length >= 2 ? `/api/gifs/search?q=${encodeURIComponent(query.trim())}` : "/api/gifs/search";
+        const response = await fetch(endpoint, { signal: controller.signal });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "GIF search failed.");
+        setGifs(payload.items || []);
+      } catch (e: any) { if (e.name !== "AbortError") setGifError(e.message); }
+      finally { setLoading(false); }
+    }, query.trim().length >= 2 ? 300 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [open, query]);
+
+  async function sendGif(gif: GifItem) {
+    setSending(gif.id); setReactionError("");
+    const { error } = await supabase.from("bamenya_reactions").insert({
+      room_id: roomId, player_id: userId, gif_url: gif.url, preview_url: gif.preview, description: gif.title.slice(0, 120)
+    });
+    if (error) setReactionError(error.message);
+    else { setOpen(false); setQuery(""); }
+    setSending("");
+  }
+
+  return <section className="reaction-zone">
+    <div className="reaction-heading"><div><span className="reaction-kicker"><Sparkles size={13}/> LITTLE MOMENTS</span><h3>React with a GIF</h3><p>Send a funny, sweet or perfectly timed reaction to your person.</p></div><button className="reaction-open-button" onClick={() => setOpen(true)}><Smile size={16}/> Find a GIF</button></div>
+    {reactions.length > 0 ? <div className="reaction-stream" aria-live="polite">{reactions.map(item => {
+      const sender = players.find(player => player.user_id === item.player_id);
+      return <div className={item.player_id === userId ? "reaction-item mine" : "reaction-item"} key={item.id}><div className="reaction-meta"><b>{sender?.display_name || (item.player_id === userId ? "You" : "Your person")}</b><span>{item.player_id === userId ? "YOU" : "SENT A REACTION"}</span></div><img src={item.gif_url} alt={item.description || "GIF reaction"} loading="lazy"/></div>;
+    })}</div> : <div className="reaction-empty">Your GIF reactions will appear here 💛</div>}
+    {reactionError && <p className="search-error">{reactionError}</p>}
+    {open && <div className="modal-backdrop" onClick={() => setOpen(false)}><section className="gif-modal" onClick={e => e.stopPropagation()}>
+      <div className="modal-header"><div><span className="modal-kicker"><Sparkles size={13}/> THE REACTION LIBRARY</span><h3>Find the perfect GIF</h3><p>Search any mood, moment, meme or reaction.</p></div><button className="close-button" onClick={() => setOpen(false)} aria-label="Close GIF picker"><X size={19}/></button></div>
+      <label className="search-box"><Search size={17}/><input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Try happy, love, laughing, shocked..."/></label>
+      <div className="gif-grid">{loading && <div className="search-state"><Loader2 className="spin"/> Finding GIFs...</div>}{!loading && gifError && <div className="search-error">{gifError}</div>}{!loading && !gifError && gifs.length === 0 && <div className="search-state">No GIFs found. Try another search.</div>}{gifs.map(gif=><button type="button" key={gif.id} className="gif-choice" onClick={()=>sendGif(gif)} disabled={Boolean(sending)} title={gif.title}><img src={gif.preview || gif.url} alt={gif.title} loading="lazy"/>{sending===gif.id&&<span><Loader2 className="spin"/></span>}</button>)}</div>
+      <div className="modal-foot">GIFs powered by Tenor. Tap one to share it instantly with your friend.</div>
+    </section></div>}
   </section>;
 }
