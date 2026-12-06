@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import BamenyaApp from "@/components/BamenyaApp";
 export default async function RoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
