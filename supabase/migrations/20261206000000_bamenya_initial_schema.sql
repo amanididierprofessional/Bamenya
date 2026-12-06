@@ -79,9 +79,9 @@ as $$
     where p.room_id = p_room_id and p.user_id = (select auth.uid())
   );
 $$;
-revoke all on function bamenya_private.is_bamenya_member(uuid) from public, anon;
+revoke all on function bamenya_bamenya_private.is_bamenya_member(uuid) from public, anon;
 grant usage on schema bamenya_private to authenticated;
-grant execute on function private.is_bamenya_member(uuid) to authenticated;
+grant execute on function bamenya_private.is_bamenya_member(uuid) to authenticated;
 
 alter table public.bamenya_rooms enable row level security;
 alter table public.bamenya_players enable row level security;
@@ -106,15 +106,15 @@ with check (created_by = (select auth.uid()));
 
 create policy "room participants can view their rooms"
 on public.bamenya_rooms for select to authenticated
-using (created_by = (select auth.uid()) or private.is_bamenya_member(id));
+using (created_by = (select auth.uid()) or bamenya_private.is_bamenya_member(id));
 
 create policy "room participants can view room members"
 on public.bamenya_players for select to authenticated
-using (private.is_bamenya_member(room_id));
+using (bamenya_private.is_bamenya_member(room_id));
 
 create policy "room participants can view questions"
 on public.bamenya_questions for select to authenticated
-using (private.is_bamenya_member(room_id));
+using (bamenya_private.is_bamenya_member(room_id));
 
 create policy "room creator can add questions"
 on public.bamenya_questions for insert to authenticated
@@ -127,11 +127,11 @@ with check (
 
 create policy "players can view room answers"
 on public.bamenya_answers for select to authenticated
-using (private.is_bamenya_member(room_id));
+using (bamenya_private.is_bamenya_member(room_id));
 
 create policy "players can view room music"
 on public.bamenya_music for select to authenticated
-using (private.is_bamenya_member(room_id));
+using (bamenya_private.is_bamenya_member(room_id));
 
 -- Realtime changefeeds for participant-visible room state.
 do $$ begin
