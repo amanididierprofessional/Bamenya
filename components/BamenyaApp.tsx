@@ -1,5 +1,6 @@
 "use client";
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -143,7 +144,7 @@ export default function BamenyaApp({ initialRoomCode = "" }: { initialRoomCode?:
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       if (!session) {
-        const { data, error: authError } = await supabase.auth.signInAnonymously({ options: { data: { display_name: displayName.trim() } } });
+        const { error: authError } = await supabase.auth.signInAnonymously({ options: { data: { display_name: displayName.trim() } } });
         if (authError) {
           if (/anonymous|disabled|not enabled/i.test(authError.message)) throw new Error("Guest joining needs Anonymous Sign-Ins enabled in Supabase: Authentication → Sign In / Providers → Anonymous Sign-Ins.");
           throw authError;
@@ -203,7 +204,7 @@ export default function BamenyaApp({ initialRoomCode = "" }: { initialRoomCode?:
   if (!supabase) return <main className="app-loading">Connect your Supabase project to continue.</main>;
 
   if (isRoomRoute && !room) {
-    return <main className="page-shell"><header className="topbar"><a className="brand" href="/"><span className="brand-mark">b</span><span>Bamenya<span className="brand-heart">♥</span></span></a><span className="room-status">PRIVATE ROOM</span><span /></header>
+    return <main className="page-shell"><header className="topbar"><Link className="brand" href="/"><span className="brand-mark">b</span><span>Bamenya<span className="brand-heart">♥</span></span></Link><span className="room-status">PRIVATE ROOM</span><span /></header>
       <section className="auth-card join-card"><div className="eyebrow"><Users size={14}/> YOU HAVE AN INVITATION</div><h1>Join the little game.</h1><p className="auth-subtitle">Room code <b>{initialRoomCode.toUpperCase()}</b>. You don&apos;t need to create an account.</p>
         <form onSubmit={joinRoom} className="auth-form"><label>Your name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required minLength={1} maxLength={40} placeholder="What should your friend call you?" /></label><button className="primary-button" disabled={busy}>{busy ? <Loader2 className="spin"/> : <ArrowRight size={17}/>} Join room</button></form>
         {error && <p className="error-message">{error}</p>}{notice && <p className="notice-message">{notice}</p>}
@@ -212,7 +213,6 @@ export default function BamenyaApp({ initialRoomCode = "" }: { initialRoomCode?:
   }
 
   if (isRoomRoute && room) {
-    const opponent = players.find((p) => p.user_id !== session?.user?.id);
     const myLatest = latestAnswer?.player_id === session?.user?.id ? latestAnswer : answers.filter((a) => a.player_id === session?.user?.id).slice(-1)[0];
     return <main className="page-shell"><header className="topbar"><a className="brand" href="/"><span className="brand-mark">b</span><span>Bamenya<span className="brand-heart">♥</span></span></a><div className="room-status"><span className="online-dot"/> ROOM {room.code} <span className="status-divider">·</span> {room.status.toUpperCase()}</div><button className="avatar-button" onClick={signOut} title="Sign out">{(myPlayer?.display_name || "B").slice(0,1).toUpperCase()}</button></header>
       <section className="game-wrap room-game-wrap">
