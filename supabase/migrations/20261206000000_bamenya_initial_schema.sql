@@ -1,9 +1,9 @@
--- Bamenya initial schema. Apply ONLY to a dedicated Bamenya Supabase project.
+-- Bamenya initial schema. Safe for the shared Astala Supabase project; all objects are Bamenya-prefixed.
 -- Room state must be changed through trusted server-side operations, never unrestricted client UPDATEs.
 
 create extension if not exists pgcrypto;
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
+create schema if not exists bamenya_private;
+revoke all on schema bamenya_private from public, anon, authenticated;
 
 create table if not exists public.bamenya_rooms (
   id uuid primary key default gen_random_uuid(),
@@ -67,7 +67,7 @@ create index if not exists bamenya_questions_room_order_idx on public.bamenya_qu
 create index if not exists bamenya_answers_room_idx on public.bamenya_answers(room_id, answered_at);
 
 -- Membership helper avoids recursive RLS policies on bamenya_players.
-create or replace function private.is_bamenya_member(p_room_id uuid)
+create or replace function bamenya_bamenya_private.is_bamenya_member(p_room_id uuid)
 returns boolean
 language sql
 stable
@@ -79,8 +79,8 @@ as $$
     where p.room_id = p_room_id and p.user_id = (select auth.uid())
   );
 $$;
-revoke all on function private.is_bamenya_member(uuid) from public, anon;
-grant usage on schema private to authenticated;
+revoke all on function bamenya_private.is_bamenya_member(uuid) from public, anon;
+grant usage on schema bamenya_private to authenticated;
 grant execute on function private.is_bamenya_member(uuid) to authenticated;
 
 alter table public.bamenya_rooms enable row level security;
