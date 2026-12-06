@@ -40,7 +40,7 @@ export default function Home() {
         <div className="game-heading">
           <div className="eyebrow"><Sparkles size={14} /> A LITTLE GAME FOR TWO</div>
           <h1>How well do you <span>know me?</span></h1>
-          <p>Let's see how much attention you've been paying. 🤭</p>
+          <p>Let&apos;s see how much attention you&apos;ve been paying. 🤭</p>
         </div>
         <div className="players-row">
           <div className="player-card"><div className="player-avatar blue-avatar">A</div><div><strong>Amani</strong><span>{started ? "YOUR TURN" : "PLAYER ONE"}</span></div><div className="hearts">{Array.from({ length: hearts[0] }, (_, i) => <Heart key={i} size={17} fill="currentColor" />)}</div></div>
