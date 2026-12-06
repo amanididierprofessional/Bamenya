@@ -23,7 +23,7 @@ Vercel project environment variables:
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `YOUTUBE_DATA_API_KEY` (server-only; never prefix it with `NEXT_PUBLIC_`)
 
-In Supabase Dashboard → Authentication → Sign In / Providers, enable **Anonymous Sign-Ins** so invited guests can join without registering. Anonymous users still receive their own authenticated session, allowing room membership and realtime updates to be protected by RLS. Consider enabling CAPTCHA/rate limits for anonymous sign-ins before public launch.
+In Supabase Dashboard → Authentication → Sign In / Providers, enable **Anonymous Sign-Ins** so invited guests can join without registering. Anonymous users still receive their own authenticated session, allowing room membership and realtime updates to be protected by RLS. The existing Astala new-user trigger has been adjusted to skip profile/role creation for anonymous invitees while preserving the normal registered-user flow. Consider enabling CAPTCHA/rate limits for anonymous sign-ins before public launch.
 
 Create a YouTube Data API v3 key in Google Cloud Console, enable YouTube Data API v3 for the project, and add the key to Vercel as `YOUTUBE_DATA_API_KEY` for Production, Preview and Development. Restrict the key to YouTube Data API v3. The key is used only by the server-side search endpoint.
 
