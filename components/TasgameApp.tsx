@@ -1,9 +1,11 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities */
 
+import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowRight, Check, Copy, Crown, Droplets, Loader2, Medal, Play, RefreshCw, Sparkles, Trophy, Users, Volume2, Waves } from "lucide-react";
+import { ArrowRight, Check, Copy, Crown, Droplets, Loader2, Medal, Play, Sparkles, Trophy, Users, Waves } from "lucide-react";
 
 type Room = {
   id: string; code: string; created_by: string; status: "waiting" | "playing" | "finished" | "cancelled";
@@ -198,7 +200,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   if (!supabase) return <main className="tas-page"><div className="tas-loading">Connect the Supabase URL and publishable key to start Tasgame.</div></main>;
 
   if (initialRoomCode && !joined) {
-    return <main className="tas-page"><header className="tas-nav"><a className="tas-brand" href="/">tas<span>game</span><i>●</i></a><span className="nav-tag">PLAY TOGETHER</span></header>
+    return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><span className="nav-tag">PLAY TOGETHER</span></header>
       <section className="join-panel"><div className="mini-illustration">💦</div><div className="eyebrow">YOU HAVE A GAME INVITE</div><h1>Jump into the <em>splash!</em></h1><p>Enter your name and join room <b>{initialRoomCode.toUpperCase()}</b>. No account needed.</p>
         <form onSubmit={joinRoom} className="tas-form"><label>Your player name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="e.g. Amani" required autoComplete="nickname" /></label><button className="green-button" disabled={busy}>{busy ? <Loader2 className="spin" size={18}/> : <ArrowRight size={18}/>} Join game</button></form>
         {error && <p className="tas-error">{error}</p>}<div className="no-account"><Sparkles size={15}/> No email. No password. Just play.</div>
@@ -206,7 +208,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   }
 
   if (!initialRoomCode && !joined) {
-    return <main className="tas-page"><header className="tas-nav"><a className="tas-brand" href="/">tas<span>game</span><i>●</i></a><span className="nav-tag"><span className="live-pip"/> REAL-TIME MULTIPLAYER</span></header>
+    return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><span className="nav-tag"><span className="live-pip"/> REAL-TIME MULTIPLAYER</span></header>
       <section className="home-hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={14}/> THE LAST DROP WINS</div><h1>Hold your nerve.<br/><em>Don't spill!</em></h1><p>Take turns filling one glass. Pour too much and you're out. The last player standing wins.</p>
         <div className="home-features"><span><Users size={16}/> Up to 12 players</span><span><Waves size={16}/> Live turns</span><span><Droplets size={16}/> One shared glass</span></div></div>
         <div className="home-art" aria-hidden="true"><div className="art-spark spark-a">✦</div><div className="art-spark spark-b">✧</div><div className="art-tap"><span/><b/></div><div className="art-glass"><div className="art-water"/></div><div className="art-shadow"/></div></section>
@@ -215,7 +217,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
       {error && <p className="home-error">{error}</p>}<footer className="tas-footer">Made for the brave, the careful, and the slightly chaotic. <span>💧</span></footer></main>;
   }
 
-  return <main className="tas-page"><header className="tas-nav"><a className="tas-brand" href="/">tas<span>game</span><i>●</i></a><div className="room-nav"><span className="live-pip"/> ROOM <b>{room?.code || initialRoomCode}</b></div><button className="share-button" onClick={copyInvite}>{copied?<Check size={16}/>:<Copy size={16}/>} <span>{copied?"Copied":"Invite"}</span></button></header>
+  return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><div className="room-nav"><span className="live-pip"/> ROOM <b>{room?.code || initialRoomCode}</b></div><button className="share-button" onClick={copyInvite}>{copied?<Check size={16}/>:<Copy size={16}/>} <span>{copied?"Copied":"Invite"}</span></button></header>
     {!joined || !room ? <div className="tas-loading"><Loader2 className="spin"/> Loading your game...</div> : <div className="game-layout">
       <section className="game-main"><div className="game-intro"><div><div className="eyebrow">{room.status==="waiting"?"ROOM LOBBY":room.status==="finished"?"GAME OVER":"ROUND "+room.turn_number}</div><h1>{room.status==="waiting"?"The crew is gathering.":room.status==="finished"?"What a splash!":"Easy does it, "+(me?.display_name||"player")+"."}</h1><p>{room.status==="waiting"?"Share the code and wait for everyone to join.":room.status==="finished"?"The last player with a dry seat wins.":"One glass. One tap. One chance to stay in."}</p></div></div>
         <div className={"water-board "+(myTurn?"my-turn":"")+(pouring?" is-pouring":"")} onPointerDown={(e)=>{if ((e.target as HTMLElement).closest("button")) return; e.preventDefault(); startPour();}} onPointerUp={()=>void stopPour()} onPointerCancel={()=>void stopPour()} onPointerLeave={()=>void stopPour()} onContextMenu={(e)=>e.preventDefault()}>
