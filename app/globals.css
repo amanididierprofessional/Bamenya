@@ -174,3 +174,11 @@ button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;curs
 .game-main{position:relative}
 .game-main:has(.water-board)>.game-intro{display:none}
 .winner-confetti i{left:calc(var(--i) * 3.57%)}
+
+/* Keep the game stage clean; open standings only from the top control. */
+.leaderboard{display:none!important}
+.leaderboard.leaderboard-open{display:block!important;position:fixed!important;z-index:1002!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 28px))!important;max-height:80svh!important;overflow-y:auto!important;padding:18px!important;border-radius:22px!important;box-shadow:0 24px 90px rgba(23,54,40,.25)!important}
+.leaderboard-backdrop.backdrop-open{display:block!important;position:fixed!important;z-index:1001!important;inset:0!important;border:0!important;border-radius:0!important;background:rgba(29,53,43,.38)!important;backdrop-filter:blur(3px)}
+.winner-confetti{z-index:0}
+.winner-screen>:not(.winner-confetti){position:relative;z-index:1}
+.game-main:has(.water-board)>.game-intro{display:none!important}
