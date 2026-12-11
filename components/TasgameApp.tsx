@@ -135,6 +135,20 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
     setBusy(false);
   }
 
+  async function rematch() {
+    if (!room || !host || busy) return;
+    setBusy(true); setError("");
+    const { error: rpcError } = await supabase.rpc("tasgame_rematch", { p_room_id: room.id });
+    if (rpcError) setError(rpcError.message || "Could not start the rematch.");
+    else {
+      setLocalPourStart(null);
+      setIsPressing(false);
+      pressStarted.current = false;
+      await loadRoom(room.id);
+    }
+    setBusy(false);
+  }
+
   function startPour() {
     if (!room || !myTurn || pressStarted.current || room.pour_started_at || busy) return;
     pressStarted.current = true;
@@ -221,7 +235,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><div className="room-nav"><span className="live-pip"/> ROOM <b>{room?.code || initialRoomCode}</b></div><div className="nav-actions"><button className="leader-icon-button" onClick={()=>setShowLeaderboard(true)} aria-label="Open leaderboard"><Medal size={18}/><span>{players.length}</span></button><button className="share-button" onClick={copyInvite}>{copied?<Check size={16}/>:<Copy size={16}/>} <span>{copied?"Copied":"Invite"}</span></button></div></header>
     {!joined || !room ? <div className="tas-loading"><Loader2 className="spin"/> Loading your game...</div> : <div className="game-layout">
       <section className="game-main"><div className="game-intro"><div><div className="eyebrow">{room.status==="waiting"?"ROOM LOBBY":room.status==="finished"?"GAME OVER":"ROUND "+room.turn_number}</div><h1>{room.status==="waiting"?"The crew is gathering.":room.status==="finished"?"What a splash!":"Easy does it, "+(me?.display_name||"player")+"."}</h1><p>{room.status==="waiting"?"Share the code and wait for everyone to join.":room.status==="finished"?"The last player with a dry seat wins.":"One glass. One tap. One chance to stay in."}</p></div></div>
-        <div className={"turn-callout "+(myTurn?"turn-callout-me":"")}><span className="turn-avatar">{(currentPlayer?.display_name||"•").slice(0,1).toUpperCase()}</span><div><small>{room.status==="waiting"?"WAITING TO START":room.status==="finished"?"GAME FINISHED":myTurn?"IT’S YOUR TURN":"CURRENT PLAYER"}</small><strong>{room.status==="waiting"?"Waiting for players":room.status==="finished"?"Game complete":myTurn?"You’re up!":(currentPlayer?.display_name||"Next player") + "'s turn"}</strong></div><span className="turn-pulse">{room.status==="playing"?"● LIVE":"●"}</span></div><div className={"water-board "+(myTurn?"my-turn":"")+(pouring?" is-pouring":"")} onPointerDown={(e)=>{if ((e.target as HTMLElement).closest("button")) return; e.preventDefault(); startPour();}} onPointerUp={()=>void stopPour()} onPointerCancel={()=>void stopPour()} onPointerLeave={()=>void stopPour()} onContextMenu={(e)=>e.preventDefault()}>
+        <div className={"turn-profile "+(myTurn?"turn-profile-me":"")}><span className="turn-avatar">{(currentPlayer?.display_name||"•").slice(0,1).toUpperCase()}</span><span className="turn-profile-name">{currentPlayer?.display_name||"Waiting"}</span>{myTurn&&<span className="turn-profile-tag">YOUR TURN</span>}</div><div className={"water-board "+(myTurn?"my-turn":"")+(pouring?" is-pouring":"")} onPointerDown={(e)=>{if ((e.target as HTMLElement).closest("button")) return; e.preventDefault(); startPour();}} onPointerUp={()=>void stopPour()} onPointerCancel={()=>void stopPour()} onPointerLeave={()=>void stopPour()} onContextMenu={(e)=>e.preventDefault()}>
           <div className="scene-top"><span className="scene-label"><span className="live-pip"/> LIVE GLASS</span><span className="water-readout">{Math.round(waterFill)}% FULL</span></div>
           <svg className="tap-glass-scene" viewBox="0 0 420 390" role="img" aria-label="Golden tap pouring water into a clear glass">
             <defs>
@@ -235,18 +249,17 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
             </defs>
             <ellipse cx="210" cy="360" rx="105" ry="12" fill="#2e5870" opacity=".12" filter="url(#softShadow)"/>
             <g className="tap-model">
-              <path d="M176 34 V91 Q176 111 197 111 H276 V94 H204 V51 H238 V34 Z" fill="url(#gold)" stroke="#bd861b" strokeWidth="2"/>
+              <path d="M176 34 V91 Q176 111 197 111 H210 V94 H204 V51 H238 V34 Z" fill="url(#gold)" stroke="#bd861b" strokeWidth="2"/>
               <path d="M181 40 V89 Q181 104 198 104 H268" fill="none" stroke="#fff1ad" strokeWidth="4" strokeLinecap="round"/>
               <rect x="207" y="17" width="48" height="12" rx="6" fill="url(#gold)" stroke="#bd861b" strokeWidth="1.5"/>
               <path d="M231 17 V5" stroke="#bd861b" strokeWidth="7" strokeLinecap="round"/>
               <path d="M215 5 H247" stroke="#f4cb55" strokeWidth="8" strokeLinecap="round"/>
-              <path d="M276 88 V105" stroke="url(#goldDark)" strokeWidth="17" strokeLinecap="round"/>
-              <ellipse cx="276" cy="106" rx="9" ry="5" fill="#b57c18"/>
+              
             </g>
             <g className="water-stream" opacity={pouring?1:0}>
-              <path d="M287 108 C284 120 291 130 286 145" stroke="url(#stream)" strokeWidth="7" strokeLinecap="round" fill="none"/>
-              <path d="M287 110 C287 123 287 132 287 145" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".8"/>
-              <circle cx="281" cy="122" r="2.6" fill="#8be1ff"/><circle cx="292" cy="137" r="2" fill="#8be1ff"/>
+              <path d="M210 108 C207 120 213 132 210 149" stroke="url(#stream)" strokeWidth="7" strokeLinecap="round" fill="none"/>
+              <path d="M210 110 C210 123 210 136 210 149" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".8"/>
+              <circle cx="204" cy="124" r="2.6" fill="#8be1ff"/><circle cx="216" cy="139" r="2" fill="#8be1ff"/>
             </g>
             <g clipPath="url(#insideGlass)">
               <rect x="120" y={333-(waterFill/100)*182} width="180" height={(waterFill/100)*182+28} fill="url(#water)"/>
@@ -267,8 +280,8 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
           <div className="board-controls"><span><kbd>SPACE</kbd> hold on desktop</span><span><span className="touch-dot"/> touch & hold on mobile</span></div>
         </div>
         {room.status==="waiting" && <div className="waiting-banner"><div><strong>{players.length<2?"Invite your friends":"Ready when you are!"}</strong><span>{players.length} of 12 players joined. Share the code to fill the room.</span></div>{host&&<button className="green-button start-button" onClick={()=>void startGame()} disabled={busy||players.length<2}>{busy?<Loader2 className="spin" size={17}/>:<Play size={16} fill="currentColor"/>} Start game</button>}</div>}
-        {room.status==="finished" && <div className="winner-banner"><Trophy size={24}/><div><strong>{players.find(p=>p.user_id===room.winner_user_id)?.display_name||"Winner"} wins!</strong><span>Everyone else got a little too splashy.</span></div><button className="blue-button" onClick={()=>router.push("/")}>Play again</button></div>}
-        {error&&<p className="tas-error">{error}</p>}{notice&&<p className="tas-notice">{notice}</p>}
+        
+        {error&&<p className="tas-error">{error}</p>}{notice&&room.status!=="finished"&&<p className="tas-notice">{notice}</p>}{room.status==="finished"&&<section className="winner-screen" aria-live="polite"><div className="winner-confetti" aria-hidden="true">{Array.from({length:28},(_,i)=><i key={i} style={{"--i":i} as React.CSSProperties}/>)}</div><div className="winner-crown"><Trophy size={34}/></div><div className="eyebrow">THE LAST DROP WINS</div><h1>{players.find(p=>p.user_id===room.winner_user_id)?.display_name||"Winner"}</h1><p>is the last player standing!</p>{host?<button className="rematch-button" onClick={()=>void rematch()} disabled={busy}>{busy?<Loader2 className="spin" size={19}/>:<Play size={18} fill="currentColor"/>} Rematch</button>:<div className="rematch-wait">Waiting for the host to start a rematch…</div>}</section>}
       </section>
       <aside className={"leaderboard "+(showLeaderboard?"leaderboard-open":"")}><div className="leader-head"><div className="mobile-leader-title"><div className="eyebrow">THE STANDINGS</div><h2>Leaderboard</h2></div><button className="leader-close" onClick={()=>setShowLeaderboard(false)} aria-label="Close leaderboard">×</button><div className="desktop-leader-title"><div className="eyebrow">THE STANDINGS</div><h2>Leaderboard</h2></div><span className="player-count"><Users size={14}/>{players.length}</span></div>
         {room.status==="waiting"&&<div className="code-share"><span>ROOM CODE</span><strong>{room.code}</strong><button onClick={copyInvite}>{copied?<Check size={15}/>:<Copy size={15}/>} {copied?"Copied":"Copy invite"}</button></div>}
