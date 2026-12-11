@@ -108,6 +108,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
       if (rpcError) throw rpcError;
       await loadRoom(data.room_id);
       setJoined(true);
+      if (!initialRoomCode) window.history.pushState(null, "", "/room/" + cleanCode);
       setNotice("You're in! Get ready for your turn.");
     } catch (e: any) { setError(e.message || "Could not join this room."); }
     finally { setBusy(false); }
@@ -204,7 +205,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
       </section></main>;
   }
 
-  if (!initialRoomCode) {
+  if (!initialRoomCode && !joined) {
     return <main className="tas-page"><header className="tas-nav"><a className="tas-brand" href="/">tas<span>game</span><i>●</i></a><span className="nav-tag"><span className="live-pip"/> REAL-TIME MULTIPLAYER</span></header>
       <section className="home-hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={14}/> THE LAST DROP WINS</div><h1>Hold your nerve.<br/><em>Don't spill!</em></h1><p>Take turns filling one glass. Pour too much and you're out. The last player standing wins.</p>
         <div className="home-features"><span><Users size={16}/> Up to 12 players</span><span><Waves size={16}/> Live turns</span><span><Droplets size={16}/> One shared glass</span></div></div>
