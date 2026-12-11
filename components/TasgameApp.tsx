@@ -31,6 +31,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   const [realtimeStatus, setRealtimeStatus] = useState<"connecting" | "live" | "reconnecting">("connecting");
   const [clock, setClock] = useState(Date.now());
   const refreshInFlight = useRef(false);
+  const refreshQueued = useRef(false);
   const [localPourStart, setLocalPourStart] = useState<number | null>(null);
   const [isPressing, setIsPressing] = useState(false);
   const beginPromise = useRef<Promise<any> | null>(null);
@@ -44,7 +45,6 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   const startedAt = room?.pour_started_at ? new Date(room.pour_started_at).getTime() : localPourStart;
   const pouring = Boolean(room?.status === "playing" && startedAt);
   const elapsed = pouring && startedAt ? Math.max(0, clock - startedAt) : 0;
-  const charge = Math.min(100, (elapsed / 4000) * 100);
   const waterLevel = Math.min(112, Number(room?.water_level || 0) + (pouring ? (elapsed / 1000) * 25 : 0));
   const waterFill = Math.min(100, waterLevel);
 
@@ -120,11 +120,21 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   }
 
   const refreshRoom = useCallback(async (roomId: string) => {
-    if (refreshInFlight.current) return;
+    if (refreshInFlight.current) {
+      refreshQueued.current = true;
+      return;
+    }
     refreshInFlight.current = true;
-    try { await loadRoom(roomId); }
-    catch (refreshError) { console.error("Tasgame live refresh failed:", refreshError); }
-    finally { refreshInFlight.current = false; }
+    try {
+      do {
+        refreshQueued.current = false;
+        await loadRoom(roomId);
+      } while (refreshQueued.current);
+    } catch (refreshError) {
+      console.error("Tasgame live refresh failed:", refreshError);
+    } finally {
+      refreshInFlight.current = false;
+    }
   }, [loadRoom]);
 
   useEffect(() => {
@@ -132,40 +142,49 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
     let active = true;
     const roomId = room.id;
     setRealtimeStatus("connecting");
-    const channel = supabase.channel("tasgame-live-" + roomId, {
-      config: { broadcast: { self: false }, presence: { key: userId || "guest" } }
-    })
-      .on("postgres_changes", { event: "*", schema: "public", table: "bamenya_rooms", filter: "id=eq." + roomId }, () => {
-        if (active) void refreshRoom(roomId);
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "bamenya_players", filter: "room_id=eq." + roomId }, () => {
-        if (active) void refreshRoom(roomId);
-      })
-      .subscribe((status: string, err?: Error) => {
+    const channel = supabase.channel("tasgame:room:" + roomId, {
+      config: { private: true, broadcast: { self: false } }
+    });
+    const onRoomChange = () => {
+      if (active) void refreshRoom(roomId);
+    };
+    channel
+      .on("broadcast", { event: "INSERT" }, onRoomChange)
+      .on("broadcast", { event: "UPDATE" }, onRoomChange)
+      .on("broadcast", { event: "DELETE" }, onRoomChange);
+
+    const subscribe = async () => {
+      try {
+        await supabase.realtime.setAuth();
         if (!active) return;
-        if (status === "SUBSCRIBED") {
-          setRealtimeStatus("live");
-          void refreshRoom(roomId);
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          setRealtimeStatus("reconnecting");
-          if (err) console.warn("Tasgame Realtime:", status, err.message);
-        } else {
-          setRealtimeStatus("connecting");
-        }
-      });
-
-    // Realtime is the primary transport. This lightweight watchdog keeps every
-    // screen in sync if a websocket is temporarily unavailable or an event is missed.
-    const watchdog = window.setInterval(() => {
-      if (!active) return;
-      void refreshRoom(roomId);
-    }, 5000);
-
-    const onOnline = () => {
-      if (active) {
-        setRealtimeStatus("connecting");
-        void refreshRoom(roomId);
+        channel.subscribe((status: string, err?: Error) => {
+          if (!active) return;
+          if (status === "SUBSCRIBED") {
+            setRealtimeStatus("live");
+            void refreshRoom(roomId);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            setRealtimeStatus("reconnecting");
+            if (err) console.warn("Tasgame Realtime:", status, err.message);
+          } else {
+            setRealtimeStatus("connecting");
+          }
+        });
+      } catch (subscribeError) {
+        if (active) setRealtimeStatus("reconnecting");
+        console.error("Tasgame private broadcast subscription failed:", subscribeError);
       }
+    };
+    void subscribe();
+
+    const watchdog = window.setInterval(() => {
+      if (active) void refreshRoom(roomId);
+    }, 10000);
+    const onOnline = () => {
+      if (!active) return;
+      setRealtimeStatus("connecting");
+      void supabase.realtime.setAuth()
+        .then(() => refreshRoom(roomId))
+        .catch((onlineError: Error) => console.warn("Tasgame reconnect auth failed:", onlineError));
     };
     window.addEventListener("online", onOnline);
     return () => {
@@ -175,7 +194,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
       setRealtimeStatus("connecting");
       supabase.removeChannel(channel);
     };
-  }, [supabase, joined, room?.id, userId, refreshRoom]);
+  }, [supabase, joined, room?.id, refreshRoom]);
 
   async function startGame() {
     if (!room) return;
@@ -287,31 +306,15 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
     {!joined || !room ? <div className="tas-loading"><Loader2 className="spin"/> Loading your game...</div> : <div className="game-layout">
       <section className="game-main"><div className="game-intro"><div><div className="eyebrow">{room.status==="waiting"?"ROOM LOBBY":room.status==="finished"?"GAME OVER":"ROUND "+room.turn_number}</div><h1>{room.status==="waiting"?"The crew is gathering.":room.status==="finished"?"What a splash!":"Easy does it, "+(me?.display_name||"player")+"."}</h1><p>{room.status==="waiting"?"Share the code and wait for everyone to join.":room.status==="finished"?"The last player with a dry seat wins.":"One glass. One tap. One chance to stay in."}</p></div></div>
         <div className={"turn-profile "+(myTurn?"turn-profile-me":"")}><span className="turn-avatar">{(currentPlayer?.display_name||"•").slice(0,1).toUpperCase()}</span><span className="turn-profile-name">{currentPlayer?.display_name||"Waiting"}</span>{myTurn&&<span className="turn-profile-tag">YOUR TURN</span>}</div><div className={"water-board "+(myTurn?"my-turn":"")+(pouring?" is-pouring":"")} onPointerDown={(e)=>{if ((e.target as HTMLElement).closest("button")) return; e.preventDefault(); startPour();}} onPointerUp={()=>void stopPour()} onPointerCancel={()=>void stopPour()} onPointerLeave={()=>void stopPour()} onContextMenu={(e)=>e.preventDefault()}>
-          <div className="scene-top"><span className="scene-label"><span className="live-pip"/> LIVE GLASS</span><span className="water-readout">{Math.round(waterFill)}% FULL</span></div>
-          <svg className="tap-glass-scene" viewBox="0 0 420 390" role="img" aria-label="Golden tap pouring water into a clear glass">
+          <div className="scene-top"><span className="scene-label"><span className="live-pip"/> LIVE GLASS</span></div>
+          <svg className="tap-glass-scene" viewBox="0 0 420 390" role="img" aria-label="A clear glass gradually filling with water">
             <defs>
-              <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#fff0a3"/><stop offset=".22" stopColor="#f6cf55"/><stop offset=".55" stopColor="#d99d22"/><stop offset=".8" stopColor="#ffdf72"/><stop offset="1" stopColor="#b77b14"/></linearGradient>
-              <linearGradient id="goldDark" x1="0" x2="1"><stop stopColor="#b77b14"/><stop offset=".45" stopColor="#f5c84d"/><stop offset="1" stopColor="#a66c0d"/></linearGradient>
               <linearGradient id="glass" x1="0" x2="1"><stop stopColor="#fff" stopOpacity=".8"/><stop offset=".2" stopColor="#dceaf0" stopOpacity=".16"/><stop offset=".7" stopColor="#fff" stopOpacity=".08"/><stop offset="1" stopColor="#a9c5d1" stopOpacity=".55"/></linearGradient>
               <linearGradient id="water" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#a5eaff" stopOpacity=".92"/><stop offset=".35" stopColor="#46bde9" stopOpacity=".96"/><stop offset="1" stopColor="#168bd0"/></linearGradient>
-              <linearGradient id="stream" x1="0" x2="1"><stop stopColor="#d9f8ff"/><stop offset=".5" stopColor="#54c8f3"/><stop offset="1" stopColor="#b9efff"/></linearGradient>
               <clipPath id="insideGlass"><path d="M124 151 Q210 144 296 151 L277 333 Q210 354 143 333 Z"/></clipPath>
               <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
             </defs>
             <ellipse cx="210" cy="360" rx="105" ry="12" fill="#2e5870" opacity=".12" filter="url(#softShadow)"/>
-            <g className="tap-model">
-              <path d="M176 34 V91 Q176 111 197 111 H210 V94 H204 V51 H238 V34 Z" fill="url(#gold)" stroke="#bd861b" strokeWidth="2"/>
-              <path d="M181 40 V89 Q181 104 198 104 H268" fill="none" stroke="#fff1ad" strokeWidth="4" strokeLinecap="round"/>
-              <rect x="207" y="17" width="48" height="12" rx="6" fill="url(#gold)" stroke="#bd861b" strokeWidth="1.5"/>
-              <path d="M231 17 V5" stroke="#bd861b" strokeWidth="7" strokeLinecap="round"/>
-              <path d="M215 5 H247" stroke="#f4cb55" strokeWidth="8" strokeLinecap="round"/>
-              
-            </g>
-            <g className="water-stream" opacity={pouring?1:0}>
-              <path d="M210 108 C207 120 213 132 210 149" stroke="url(#stream)" strokeWidth="7" strokeLinecap="round" fill="none"/>
-              <path d="M210 110 C210 123 210 136 210 149" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".8"/>
-              <circle cx="204" cy="124" r="2.6" fill="#8be1ff"/><circle cx="216" cy="139" r="2" fill="#8be1ff"/>
-            </g>
             <g clipPath="url(#insideGlass)">
               <rect x="120" y={333-(waterFill/100)*182} width="180" height={(waterFill/100)*182+28} fill="url(#water)"/>
               <path d={`M120 ${333-(waterFill/100)*182} Q165 ${325-(waterFill/100)*182} 210 ${333-(waterFill/100)*182} T300 ${333-(waterFill/100)*182}`} stroke="#e4fbff" strokeWidth="3" fill="none" opacity=".85"/>
@@ -326,7 +329,6 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
             {waterLevel>100 && <g className="overflow-splash"><path d="M129 155 Q104 135 91 147 Q105 170 124 169 M292 155 Q315 131 333 145 Q320 169 297 171" fill="none" stroke="#58c9f3" strokeWidth="7" strokeLinecap="round"/><circle cx="94" cy="132" r="5" fill="#58c9f3"/><circle cx="333" cy="132" r="4" fill="#8de4ff"/><circle cx="313" cy="183" r="3" fill="#58c9f3"/></g>}
             <path d="M124 151 Q210 144 296 151" stroke="#faffff" strokeWidth="3" fill="none" opacity=".9"/>
           </svg>
-          <div className="pour-meter"><div className="meter-top"><span>{pouring?(myTurn?"KEEP HOLDING...":"POUR IN PROGRESS"):(myTurn?"YOUR TURN — HOLD TO POUR":"WAIT FOR YOUR TURN")}</span><b>{Math.round(charge)}%</b></div><div className="meter-track"><div className="meter-fill" style={{width:charge+"%"}}/></div></div>
           <div className="pour-instruction">{room.status==="waiting"?"Waiting for the host to start":room.status==="finished"?"The game has ended":myTurn?(isPressing?"Release to stop pouring":"Hold here or press SPACE to pour"):(currentPlayer?.display_name||"A player")+" is taking their turn"}</div>
           <div className="board-controls"><span><kbd>SPACE</kbd> hold on desktop</span><span><span className="touch-dot"/> touch & hold on mobile</span></div>
         </div>
