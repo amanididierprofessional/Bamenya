@@ -75,3 +75,72 @@ button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;curs
 @media(max-width:680px){.tas-nav{height:65px;padding:0 17px}.tas-brand{font-size:24px}.nav-tag{font-size:8px;letter-spacing:.7px}.home-hero{margin:28px auto 20px;padding:0 22px;grid-template-columns:1fr;gap:0}.hero-copy{padding:10px 0 0}.hero-copy h1{font-size:49px;margin:10px 0}.hero-copy p{font-size:12px;line-height:1.7}.home-features{gap:10px;margin-top:16px}.home-features span{font-size:9px}.home-art{height:235px;margin-top:-4px}.home-art:before{width:220px;height:220px;top:8px}.art-glass{transform:scale(.78);transform-origin:bottom center;bottom:10px}.art-tap{transform:translateX(-50%) scale(.8);transform-origin:top center;top:2px}.spark-a{left:17%;top:35px}.spark-b{right:16%;top:100px}.home-actions{grid-template-columns:1fr;max-width:460px;gap:12px;padding:0 16px}.create-panel,.join-panel{padding:21px;border-radius:20px}.join-panel{margin:42px 16px 0}.join-panel h1{font-size:38px}.game-layout{display:flex;flex-direction:column;margin-top:22px;padding:0 12px;gap:13px}.game-main{width:100%}.game-intro{margin:0 5px 12px}.game-intro h1{font-size:24px}.game-intro p{font-size:10px}.water-board{width:100%;min-height:450px;border-radius:20px}.scene-top{left:15px;right:15px;top:14px}.tap-glass-scene{height:320px;width:min(100%,400px);margin:38px auto 0}.pour-meter{width:84%;margin-top:0}.meter-track{height:13px}.pour-instruction{font-size:10px;margin-top:12px}.board-controls{gap:13px;font-size:8px;margin:10px auto 15px}.leaderboard{width:100%;padding:16px;border-radius:19px}.leader-head h2{font-size:21px}.rank-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rank-row{min-height:53px;padding:6px 5px;gap:6px}.rank-number{width:15px;font-size:9px}.rank-avatar{width:29px;height:29px;border-radius:9px;font-size:12px}.rank-person strong{font-size:9px}.rank-person span{font-size:6px}.rank-trophy{width:13px}.code-share{margin-top:12px}.tip-card{margin-top:12px}.waiting-banner,.winner-banner{align-items:flex-start;flex-wrap:wrap;padding:13px}.start-button,.winner-banner .blue-button{width:100%}.tas-footer{margin-top:20px;padding-bottom:10px}.share-button{height:35px;padding:0 10px}.room-nav{font-size:8px;padding:8px 10px;letter-spacing:.8px}.room-nav b{letter-spacing:1px}}
 @media(max-width:380px){.hero-copy h1{font-size:43px}.nav-tag{font-size:7px}.home-features{gap:8px}.home-features span{font-size:8px}.tap-glass-scene{height:295px}.water-board{min-height:420px}.board-controls{gap:8px}.rank-list{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+
+/* Tasgame clarity and mobile-first play */
+.nav-actions{display:flex;align-items:center;gap:9px}
+.leader-icon-button{height:39px;min-width:42px;padding:0 10px;border:1px solid #dcebe0;background:#fff;border-radius:12px;color:#39965d;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:900}
+.leader-icon-button span{font-size:10px}
+.turn-callout{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:12px 15px;border:1px solid #e3eee4;border-radius:16px;background:#fff;box-shadow:0 6px 20px rgba(53,91,67,.04)}
+.turn-callout-me{background:#effbef;border-color:#bfe8c7;box-shadow:0 5px 18px rgba(70,180,100,.10)}
+.turn-avatar{width:38px;height:38px;flex:none;border-radius:12px;background:#e5f5e8;color:#369c58;display:grid;place-items:center;font:900 17px 'Baloo 2',sans-serif}
+.turn-callout>div{flex:1;min-width:0}
+.turn-callout small{display:block;font-size:8px;letter-spacing:1.2px;font-weight:900;color:#82a18c}
+.turn-callout strong{display:block;margin-top:2px;font:900 16px 'Baloo 2',sans-serif;color:#345466}
+.turn-callout-me strong{color:#269b50}
+.turn-pulse{font-size:9px;letter-spacing:.7px;font-weight:900;color:#56bd77}
+.mobile-leader-title,.leader-close{display:none}
+.leaderboard-backdrop{display:none}
+@media(max-width:680px){
+ .nav-actions{gap:7px}
+ .leader-icon-button{height:36px;min-width:39px;border-radius:11px;padding:0 8px}
+ .share-button{height:36px}
+ .game-layout{margin-top:12px;padding:0 10px;gap:0}
+ .game-intro{margin:0 4px 9px}
+ .game-intro h1{font-size:21px;line-height:1.1}
+ .game-intro p{font-size:9px}
+ .turn-callout{margin:0 0 9px;padding:9px 12px;border-radius:14px;gap:9px}
+ .turn-avatar{width:33px;height:33px;border-radius:10px}
+ .turn-callout small{font-size:7px}
+ .turn-callout strong{font-size:14px}
+ .water-board{min-height:0;height:min(66svh,570px);height:max(420px,min(66svh,570px));border-radius:20px;display:flex;flex-direction:column;justify-content:flex-start;padding-bottom:12px}
+ .scene-top{top:12px;left:13px;right:13px}
+ .scene-label{font-size:8px}
+ .water-readout{font-size:10px}
+ .tap-glass-scene{width:100%;height:auto;max-height:calc(100% - 118px);aspect-ratio:420/390;object-fit:contain;margin:40px auto 0;flex:1;min-height:0}
+ .pour-meter{width:88%;margin:0 auto}
+ .meter-top{font-size:8px;margin-bottom:6px}
+ .meter-track{height:12px}
+ .pour-instruction{font-size:10px;margin:9px auto 0;min-height:16px}
+ .board-controls{margin:8px auto 0;gap:14px;font-size:8px}
+ .leaderboard{display:none}
+ .leaderboard.leaderboard-open{display:block;position:fixed;z-index:1002;left:12px;right:12px;top:50%;transform:translateY(-50%);width:auto;max-height:78svh;overflow-y:auto;padding:17px;border-radius:22px;box-shadow:0 24px 90px rgba(23,54,40,.25)}
+ .leaderboard .leader-head{display:flex;align-items:center;justify-content:space-between}
+ .mobile-leader-title{display:block}
+ .mobile-leader-title h2{font:900 22px 'Baloo 2',sans-serif;margin:0;color:#304b58}
+ .desktop-leader-title{display:none}
+ .leader-close{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:#eff8ef;color:#4b8b60;font-size:24px;line-height:1}
+ .leaderboard .rank-list{display:flex;flex-direction:column;gap:7px}
+ .leaderboard .rank-row{min-height:54px;padding:7px 9px;gap:9px}
+ .leaderboard .rank-number{width:22px;font-size:11px}
+ .leaderboard .rank-avatar{width:34px;height:34px;font-size:14px}
+ .leaderboard .rank-person strong{font-size:11px}
+ .leaderboard .rank-person span{font-size:7px}
+ .leaderboard .rank-trophy{width:16px}
+ .leaderboard-backdrop.backdrop-open{display:block;position:fixed;z-index:1001;inset:0;border:0;border-radius:0;background:rgba(29,53,43,.38);backdrop-filter:blur(3px)}
+ .leaderboard .code-share{margin:12px 0}
+ .leaderboard .tip-card{margin-top:12px}
+ .leaderboard .leader-foot{font-size:9px}
+ .waiting-banner,.winner-banner{margin-top:10px}
+}
+@media(max-width:390px){
+ .water-board{height:max(390px,min(63svh,500px))}
+ .tap-glass-scene{margin-top:37px}
+ .turn-callout strong{font-size:13px}
+ .board-controls{gap:9px}
+}
+@media(min-width:681px){
+ .mobile-leader-title,.leader-close{display:none}
+ .desktop-leader-title{display:none}
+ .leaderboard-backdrop{display:none!important}
+}
