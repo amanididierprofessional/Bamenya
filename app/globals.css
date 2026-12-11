@@ -144,3 +144,28 @@ button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;curs
  .desktop-leader-title{display:none}
  .leaderboard-backdrop{display:none!important}
 }
+
+
+/* Minimal active-turn layout and winner celebration */
+.turn-profile{position:absolute;z-index:5;top:54px;left:18px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 36px);padding:6px 10px 6px 6px;border:1px solid #e4eee7;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 5px 18px rgba(42,79,58,.08)}
+.turn-profile .turn-avatar{width:30px;height:30px;border-radius:10px}
+.turn-profile-name{font-size:12px;font-weight:900;color:#345466;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn-profile-tag{font-size:8px;letter-spacing:.6px;font-weight:1000;color:#269b50;background:#e9f9eb;padding:5px 7px;border-radius:7px}
+.turn-profile-me{border-color:#bfe8c7;background:#f7fff7}
+.game-main:has(.winner-screen)>.game-intro,.game-main:has(.winner-screen)>.turn-callout,.game-main:has(.winner-screen)>.turn-profile,.game-main:has(.winner-screen)>.water-board,.game-main:has(.winner-screen)>.waiting-banner,.game-main:has(.winner-screen)>.tas-notice{display:none!important}
+.game-main:has(.winner-screen){min-height: min(720px,calc(100svh - 130px));display:flex;align-items:center;justify-content:center;position:relative}
+.winner-screen{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:min(620px,calc(100svh - 150px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px 20px;border:1px solid #e4eee7;border-radius:28px;background:radial-gradient(ellipse at 50% 30%,#f2fff2 0%,#fff 58%,#f7fbff 100%)}
+.winner-crown{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:#fff3c8;color:#d59b1e;box-shadow:0 12px 35px rgba(190,143,34,.15);margin-bottom:18px;animation:winner-pop .65s cubic-bezier(.2,1.6,.4,1) both}
+.winner-screen .eyebrow{color:#66a477;font-size:10px;letter-spacing:2px;font-weight:1000}
+.winner-screen h1{font:1000 clamp(38px,8vw,68px) 'Baloo 2',sans-serif;color:#2e4c5a;margin:8px 0 0;line-height:1}
+.winner-screen>p{font-size:16px;color:#78909b;margin:8px 0 28px}
+.rematch-button{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;min-width:190px;padding:16px 28px;border:0;border-radius:17px;background:#38b85b;color:white;font:900 17px 'Baloo 2',sans-serif;box-shadow:0 7px 0 #218c43,0 14px 25px rgba(49,171,82,.2);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.rematch-button:active{transform:translateY(5px);box-shadow:0 2px 0 #218c43}
+.rematch-button:disabled{opacity:.7;cursor:wait}
+.rematch-wait{padding:13px 18px;border-radius:14px;background:#f0f7f2;color:#668675;font-weight:800;font-size:13px}
+.winner-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.winner-confetti i{position:absolute;left:calc((var(--i) * 37 + 5) % 100 * 1%);top:-14px;width:8px;height:13px;border-radius:2px;background:hsl(calc(var(--i) * 47),82%,62%);transform:rotate(calc(var(--i) * 31deg));animation:confetti-fall 3.2s ease-in infinite;animation-delay:calc(var(--i) * -0.11s);opacity:.9}
+@keyframes confetti-fall{0%{translate:0 -20px;rotate:0deg;opacity:0}12%{opacity:1}100%{translate:var(--drift,18px) 720px;rotate:720deg;opacity:0}}
+@keyframes winner-pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@media(max-width:680px){.game-intro{display:none}.water-board{position:relative}.turn-profile{top:50px;left:12px;padding:5px 8px 5px 5px}.turn-profile .turn-avatar{width:27px;height:27px}.turn-profile-name{font-size:11px}.turn-profile-tag{font-size:7px}.game-main:has(.winner-screen){min-height:calc(100svh - 90px)}.winner-screen{min-height:calc(100svh - 150px);border-radius:22px}.winner-screen>p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.winner-confetti i{animation:none;display:none}.winner-crown{animation:none}}
