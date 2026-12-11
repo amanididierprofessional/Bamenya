@@ -28,7 +28,9 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [realtimeStatus, setRealtimeStatus] = useState<"connecting" | "live" | "reconnecting">("connecting");
   const [clock, setClock] = useState(Date.now());
+  const refreshInFlight = useRef(false);
   const [localPourStart, setLocalPourStart] = useState<number | null>(null);
   const [isPressing, setIsPressing] = useState(false);
   const beginPromise = useRef<Promise<any> | null>(null);
@@ -117,14 +119,64 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
     finally { setBusy(false); }
   }
 
+  const refreshRoom = useCallback(async (roomId: string) => {
+    if (refreshInFlight.current) return;
+    refreshInFlight.current = true;
+    try { await loadRoom(roomId); }
+    catch (refreshError) { console.error("Tasgame live refresh failed:", refreshError); }
+    finally { refreshInFlight.current = false; }
+  }, [loadRoom]);
+
   useEffect(() => {
     if (!joined || !room?.id) return;
-    const channel = supabase.channel("tasgame-" + room.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "bamenya_rooms", filter: "id=eq." + room.id }, () => loadRoom(room.id).catch(() => {}))
-      .on("postgres_changes", { event: "*", schema: "public", table: "bamenya_players", filter: "room_id=eq." + room.id }, () => loadRoom(room.id).catch(() => {}))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [supabase, joined, room?.id, loadRoom]);
+    let active = true;
+    const roomId = room.id;
+    setRealtimeStatus("connecting");
+    const channel = supabase.channel("tasgame-live-" + roomId, {
+      config: { broadcast: { self: false }, presence: { key: userId || "guest" } }
+    })
+      .on("postgres_changes", { event: "*", schema: "public", table: "bamenya_rooms", filter: "id=eq." + roomId }, () => {
+        if (active) void refreshRoom(roomId);
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "bamenya_players", filter: "room_id=eq." + roomId }, () => {
+        if (active) void refreshRoom(roomId);
+      })
+      .subscribe((status: string, err?: Error) => {
+        if (!active) return;
+        if (status === "SUBSCRIBED") {
+          setRealtimeStatus("live");
+          void refreshRoom(roomId);
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setRealtimeStatus("reconnecting");
+          if (err) console.warn("Tasgame Realtime:", status, err.message);
+        } else {
+          setRealtimeStatus("connecting");
+        }
+      });
+
+    // Realtime is the primary transport. This lightweight watchdog keeps every
+    // screen in sync if a websocket is temporarily unavailable or an event is missed.
+    const watchdog = window.setInterval(() => {
+      if (!active) return;
+      void refreshRoom(roomId);
+    }, 5000);
+
+    const onOnline = () => {
+      if (active) {
+        setRealtimeStatus("connecting");
+        void refreshRoom(roomId);
+        channel.subscribe();
+      }
+    };
+    window.addEventListener("online", onOnline);
+    return () => {
+      active = false;
+      window.clearInterval(watchdog);
+      window.removeEventListener("online", onOnline);
+      setRealtimeStatus("connecting");
+      supabase.removeChannel(channel);
+    };
+  }, [supabase, joined, room?.id, userId, refreshRoom]);
 
   async function startGame() {
     if (!room) return;
@@ -232,7 +284,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
       {error && <p className="home-error">{error}</p>}<footer className="tas-footer">Made for the brave, the careful, and the slightly chaotic. <span>💧</span></footer></main>;
   }
 
-  return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><div className="room-nav"><span className="live-pip"/> ROOM <b>{room?.code || initialRoomCode}</b></div><div className="nav-actions"><button className="leader-icon-button" onClick={()=>setShowLeaderboard(true)} aria-label="Open leaderboard"><Medal size={18}/><span>{players.length}</span></button><button className="share-button" onClick={copyInvite}>{copied?<Check size={16}/>:<Copy size={16}/>} <span>{copied?"Copied":"Invite"}</span></button></div></header>
+  return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><div className="room-nav"><span className={"live-pip "+(realtimeStatus==="live"?"live-pip-connected":"live-pip-reconnecting")}/> {realtimeStatus==="live"?"LIVE":"RECONNECTING"} · ROOM <b>{room?.code || initialRoomCode}</b></div><div className="nav-actions"><button className="leader-icon-button" onClick={()=>setShowLeaderboard(true)} aria-label="Open leaderboard"><Medal size={18}/><span>{players.length}</span></button><button className="share-button" onClick={copyInvite}>{copied?<Check size={16}/>:<Copy size={16}/>} <span>{copied?"Copied":"Invite"}</span></button></div></header>
     {!joined || !room ? <div className="tas-loading"><Loader2 className="spin"/> Loading your game...</div> : <div className="game-layout">
       <section className="game-main"><div className="game-intro"><div><div className="eyebrow">{room.status==="waiting"?"ROOM LOBBY":room.status==="finished"?"GAME OVER":"ROUND "+room.turn_number}</div><h1>{room.status==="waiting"?"The crew is gathering.":room.status==="finished"?"What a splash!":"Easy does it, "+(me?.display_name||"player")+"."}</h1><p>{room.status==="waiting"?"Share the code and wait for everyone to join.":room.status==="finished"?"The last player with a dry seat wins.":"One glass. One tap. One chance to stay in."}</p></div></div>
         <div className={"turn-profile "+(myTurn?"turn-profile-me":"")}><span className="turn-avatar">{(currentPlayer?.display_name||"•").slice(0,1).toUpperCase()}</span><span className="turn-profile-name">{currentPlayer?.display_name||"Waiting"}</span>{myTurn&&<span className="turn-profile-tag">YOUR TURN</span>}</div><div className={"water-board "+(myTurn?"my-turn":"")+(pouring?" is-pouring":"")} onPointerDown={(e)=>{if ((e.target as HTMLElement).closest("button")) return; e.preventDefault(); startPour();}} onPointerUp={()=>void stopPour()} onPointerCancel={()=>void stopPour()} onPointerLeave={()=>void stopPour()} onContextMenu={(e)=>e.preventDefault()}>
