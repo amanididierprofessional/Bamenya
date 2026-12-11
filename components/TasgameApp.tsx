@@ -165,7 +165,6 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
       if (active) {
         setRealtimeStatus("connecting");
         void refreshRoom(roomId);
-        channel.subscribe();
       }
     };
     window.addEventListener("online", onOnline);
