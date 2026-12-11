@@ -27,6 +27,7 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [clock, setClock] = useState(Date.now());
   const [localPourStart, setLocalPourStart] = useState<number | null>(null);
   const [isPressing, setIsPressing] = useState(false);
@@ -217,10 +218,10 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
       {error && <p className="home-error">{error}</p>}<footer className="tas-footer">Made for the brave, the careful, and the slightly chaotic. <span>💧</span></footer></main>;
   }
 
-  return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><div className="room-nav"><span className="live-pip"/> ROOM <b>{room?.code || initialRoomCode}</b></div><button className="share-button" onClick={copyInvite}>{copied?<Check size={16}/>:<Copy size={16}/>} <span>{copied?"Copied":"Invite"}</span></button></header>
+  return <main className="tas-page"><header className="tas-nav"><Link className="tas-brand" href="/">tas<span>game</span><i>●</i></Link><div className="room-nav"><span className="live-pip"/> ROOM <b>{room?.code || initialRoomCode}</b></div><div className="nav-actions"><button className="leader-icon-button" onClick={()=>setShowLeaderboard(true)} aria-label="Open leaderboard"><Medal size={18}/><span>{players.length}</span></button><button className="share-button" onClick={copyInvite}>{copied?<Check size={16}/>:<Copy size={16}/>} <span>{copied?"Copied":"Invite"}</span></button></div></header>
     {!joined || !room ? <div className="tas-loading"><Loader2 className="spin"/> Loading your game...</div> : <div className="game-layout">
       <section className="game-main"><div className="game-intro"><div><div className="eyebrow">{room.status==="waiting"?"ROOM LOBBY":room.status==="finished"?"GAME OVER":"ROUND "+room.turn_number}</div><h1>{room.status==="waiting"?"The crew is gathering.":room.status==="finished"?"What a splash!":"Easy does it, "+(me?.display_name||"player")+"."}</h1><p>{room.status==="waiting"?"Share the code and wait for everyone to join.":room.status==="finished"?"The last player with a dry seat wins.":"One glass. One tap. One chance to stay in."}</p></div></div>
-        <div className={"water-board "+(myTurn?"my-turn":"")+(pouring?" is-pouring":"")} onPointerDown={(e)=>{if ((e.target as HTMLElement).closest("button")) return; e.preventDefault(); startPour();}} onPointerUp={()=>void stopPour()} onPointerCancel={()=>void stopPour()} onPointerLeave={()=>void stopPour()} onContextMenu={(e)=>e.preventDefault()}>
+        <div className={"turn-callout "+(myTurn?"turn-callout-me":"")}><span className="turn-avatar">{(currentPlayer?.display_name||"•").slice(0,1).toUpperCase()}</span><div><small>{room.status==="waiting"?"WAITING TO START":room.status==="finished"?"GAME FINISHED":myTurn?"IT’S YOUR TURN":"CURRENT PLAYER"}</small><strong>{room.status==="waiting"?"Waiting for players":room.status==="finished"?"Game complete":myTurn?"You’re up!":(currentPlayer?.display_name||"Next player") + "'s turn"}</strong></div><span className="turn-pulse">{room.status==="playing"?"● LIVE":"●"}</span></div><div className={"water-board "+(myTurn?"my-turn":"")+(pouring?" is-pouring":"")} onPointerDown={(e)=>{if ((e.target as HTMLElement).closest("button")) return; e.preventDefault(); startPour();}} onPointerUp={()=>void stopPour()} onPointerCancel={()=>void stopPour()} onPointerLeave={()=>void stopPour()} onContextMenu={(e)=>e.preventDefault()}>
           <div className="scene-top"><span className="scene-label"><span className="live-pip"/> LIVE GLASS</span><span className="water-readout">{Math.round(waterFill)}% FULL</span></div>
           <svg className="tap-glass-scene" viewBox="0 0 420 390" role="img" aria-label="Golden tap pouring water into a clear glass">
             <defs>
@@ -234,14 +235,13 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
             </defs>
             <ellipse cx="210" cy="360" rx="105" ry="12" fill="#2e5870" opacity=".12" filter="url(#softShadow)"/>
             <g className="tap-model">
-              <path d="M170 30 H235 Q250 30 250 46 V58 H222 V49 H181 V92 Q181 107 196 107 H235 Q252 107 252 91 V77 H279 V97 Q279 130 246 130 H195 Q150 130 150 91 V49 Q150 30 170 30Z" fill="url(#gold)" stroke="#c58d20" strokeWidth="2"/>
-              <path d="M165 34 H230" stroke="#fff3bd" strokeWidth="4" strokeLinecap="round" opacity=".8"/>
-              <path d="M209 31 V17 Q209 10 216 10 H240 Q247 10 247 17 V24 H228 V31" fill="url(#goldDark)" stroke="#bc841b" strokeWidth="2"/>
-              <rect x="204" y="7" width="50" height="12" rx="6" fill="url(#gold)" stroke="#c58d20" strokeWidth="1.5"/>
-              <path d="M219 6 V-3 H238 V6" stroke="#c58d20" strokeWidth="6" strokeLinecap="round" fill="none"/>
-              <path d="M252 83 H278 Q287 83 287 92 V101" fill="none" stroke="url(#goldDark)" strokeWidth="15" strokeLinecap="round"/>
-              <path d="M257 82 H278" stroke="#fff0ac" strokeWidth="3" strokeLinecap="round"/>
-              <ellipse cx="287" cy="103" rx="8" ry="5" fill="#b57c18"/>
+              <path d="M176 34 V91 Q176 111 197 111 H276 V94 H204 V51 H238 V34 Z" fill="url(#gold)" stroke="#bd861b" strokeWidth="2"/>
+              <path d="M181 40 V89 Q181 104 198 104 H268" fill="none" stroke="#fff1ad" strokeWidth="4" strokeLinecap="round"/>
+              <rect x="207" y="17" width="48" height="12" rx="6" fill="url(#gold)" stroke="#bd861b" strokeWidth="1.5"/>
+              <path d="M231 17 V5" stroke="#bd861b" strokeWidth="7" strokeLinecap="round"/>
+              <path d="M215 5 H247" stroke="#f4cb55" strokeWidth="8" strokeLinecap="round"/>
+              <path d="M276 88 V105" stroke="url(#goldDark)" strokeWidth="17" strokeLinecap="round"/>
+              <ellipse cx="276" cy="106" rx="9" ry="5" fill="#b57c18"/>
             </g>
             <g className="water-stream" opacity={pouring?1:0}>
               <path d="M287 108 C284 120 291 130 286 145" stroke="url(#stream)" strokeWidth="7" strokeLinecap="round" fill="none"/>
@@ -270,12 +270,12 @@ export default function TasgameApp({ initialRoomCode = "" }: { initialRoomCode?:
         {room.status==="finished" && <div className="winner-banner"><Trophy size={24}/><div><strong>{players.find(p=>p.user_id===room.winner_user_id)?.display_name||"Winner"} wins!</strong><span>Everyone else got a little too splashy.</span></div><button className="blue-button" onClick={()=>router.push("/")}>Play again</button></div>}
         {error&&<p className="tas-error">{error}</p>}{notice&&<p className="tas-notice">{notice}</p>}
       </section>
-      <aside className="leaderboard"><div className="leader-head"><div><div className="eyebrow">THE STANDINGS</div><h2>Leaderboard</h2></div><span className="player-count"><Users size={14}/>{players.length}</span></div>
+      <aside className={"leaderboard "+(showLeaderboard?"leaderboard-open":"")}><div className="leader-head"><div className="mobile-leader-title"><div className="eyebrow">THE STANDINGS</div><h2>Leaderboard</h2></div><button className="leader-close" onClick={()=>setShowLeaderboard(false)} aria-label="Close leaderboard">×</button><div className="desktop-leader-title"><div className="eyebrow">THE STANDINGS</div><h2>Leaderboard</h2></div><span className="player-count"><Users size={14}/>{players.length}</span></div>
         {room.status==="waiting"&&<div className="code-share"><span>ROOM CODE</span><strong>{room.code}</strong><button onClick={copyInvite}>{copied?<Check size={15}/>:<Copy size={15}/>} {copied?"Copied":"Copy invite"}</button></div>}
         <div className="rank-list">{players.map((player,index)=><div className={"rank-row "+(player.user_id===room.current_turn_user_id&&room.status==="playing"?"active-rank":"")+(player.eliminated?" out-rank":"")} key={player.user_id}><div className={"rank-number rank-"+(index+1)}>{player.eliminated?"×":index===0?<Crown size={14}/>:index===1?<Medal size={14}/>:index+1}</div><div className="rank-avatar">{player.display_name.slice(0,1).toUpperCase()}</div><div className="rank-person"><strong>{player.display_name}{player.user_id===userId?" (you)":""}</strong><span>{player.eliminated?"ELIMINATED":player.user_id===room.current_turn_user_id&&room.status==="playing"?"POURING NOW":"IN THE GAME"}</span></div>{player.user_id===room.winner_user_id&&<Trophy className="rank-trophy" size={16}/>}</div>)}</div>
         <div className="leader-foot"><span className="legend-dot"/>{activePlayers.length} still in the game <span className="foot-spacer"/><span>{players.length-activePlayers.length} out</span></div>
         <div className="tip-card"><div className="tip-icon">💡</div><div><b>Quick tip</b><p>Short pours are safer. Watch the water level and know when to let go!</p></div></div>
-      </aside>
+      </aside><button className={"leaderboard-backdrop "+(showLeaderboard?"backdrop-open":"")} onClick={()=>setShowLeaderboard(false)} aria-label="Close leaderboard"/>
     </div>}
     <footer className="tas-footer">One glass. One tap. May the best pourer win. <span>💧</span></footer>
   </main>;
