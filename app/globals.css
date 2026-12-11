@@ -169,3 +169,8 @@ button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;curs
 @keyframes winner-pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 @media(max-width:680px){.game-intro{display:none}.water-board{position:relative}.turn-profile{top:50px;left:12px;padding:5px 8px 5px 5px}.turn-profile .turn-avatar{width:27px;height:27px}.turn-profile-name{font-size:11px}.turn-profile-tag{font-size:7px}.game-main:has(.winner-screen){min-height:calc(100svh - 90px)}.winner-screen{min-height:calc(100svh - 150px);border-radius:22px}.winner-screen>p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.winner-confetti i{animation:none;display:none}.winner-crown{animation:none}}
+
+/* Final positioning refinements */
+.game-main{position:relative}
+.game-main:has(.water-board)>.game-intro{display:none}
+.winner-confetti i{left:calc(var(--i) * 3.57%)}
