@@ -182,3 +182,8 @@ button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;curs
 .winner-confetti{z-index:0}
 .winner-screen>:not(.winner-confetti){position:relative;z-index:1}
 .game-main:has(.water-board)>.game-intro{display:none!important}
+
+/* Live connection indicator */
+.room-nav .live-pip-connected{background:#35c96a;box-shadow:0 0 0 4px rgba(53,201,106,.13)}
+.room-nav .live-pip-reconnecting{background:#e6a32b;box-shadow:0 0 0 4px rgba(230,163,43,.14);animation:live-pulse 1.2s ease-in-out infinite}
+@keyframes live-pulse{50%{opacity:.35;transform:scale(.8)}}
